@@ -6,7 +6,6 @@ import lombok.Data;
 public class Theaterdto {
     private String theaterName;
     private String theaterLocation;
-    private String theaterCapacity;
+    private Integer theaterCapacity;
     private String theaterScreenType;
-
 }

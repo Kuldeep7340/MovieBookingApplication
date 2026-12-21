@@ -1,10 +1,8 @@
-
 package com.example.moviebookingapplication2.service;
 
 import com.example.moviebookingapplication2.Entity.movie;
 import com.example.moviebookingapplication2.dto.moviedto;
 import com.example.moviebookingapplication2.repository.movierepository;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -16,69 +14,52 @@ public class movieservice {
     @Autowired
     private movierepository movierepository;
 
-    // Add Movie
-    public movie addMovie(moviedto moviedto) {
-
-        movie movie = new movie();
-
-        movie.setName(moviedto.getName());
-        movie.setDescription(moviedto.getDescription());
-        movie.setGenre(moviedto.getGenre());
-        movie.setReleaseDate(moviedto.getReleaseDate());
-        movie.setDuration(moviedto.getDuration());
-        movie.setLanguage(moviedto.getLanguage());
-
-        return movierepository.save(movie);
+    public movie addMovie(moviedto dto) {
+        return save(new movie(), dto);
     }
 
-    // Get All Movies
     public List<movie> getAllMovies() {
         return movierepository.findAll();
     }
 
-    // Get Movies By Genre
     public List<movie> getMoviesByGenre(String genre) {
-
-        return movierepository.findByGenre(genre)
-                .orElseThrow(() ->
-                        new RuntimeException("No movies found for genre " + genre));
+        List<movie> movies = movierepository.findByGenre(genre);
+        if (movies.isEmpty()) {
+            throw new RuntimeException("No movies found for genre " + genre);
+        }
+        return movies;
     }
 
-    // Get Movies By Language
     public List<movie> getMoviesByLanguage(String language) {
-
-        return movierepository.findByLanguage(language)
-                .orElseThrow(() ->
-                        new RuntimeException("No movies found for language " + language));
+        List<movie> movies = movierepository.findByLanguage(language);
+        if (movies.isEmpty()) {
+            throw new RuntimeException("No movies found for language " + language);
+        }
+        return movies;
     }
 
-    // Get Movie By Title
     public movie getMovieByTitle(String title) {
-
         return movierepository.findByName(title)
-                .orElseThrow(() ->
-                        new RuntimeException("No movie found for title " + title));
+                .orElseThrow(() -> new RuntimeException("No movie found for title " + title));
     }
 
-    // Update Movie
-    public movie updateMovie(Long id, moviedto moviedto) {
-
+    public movie updateMovie(Long id, moviedto dto) {
         movie movie = movierepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("No movie found for id " + id));
-
-        movie.setName(moviedto.getName());
-        movie.setDescription(moviedto.getDescription());
-        movie.setGenre(moviedto.getGenre());
-        movie.setReleaseDate(moviedto.getReleaseDate());
-        movie.setDuration(moviedto.getDuration());
-        movie.setLanguage(moviedto.getLanguage());
-
-        return movierepository.save(movie);
+                .orElseThrow(() -> new RuntimeException("No movie found for id " + id));
+        return save(movie, dto);
     }
 
-    // Delete Movie
     public void deleteMovie(Long id) {
         movierepository.deleteById(id);
+    }
+
+    private movie save(movie movie, moviedto dto) {
+        movie.setName(dto.getName());
+        movie.setDescription(dto.getDescription());
+        movie.setGenre(dto.getGenre());
+        movie.setReleaseDate(dto.getReleaseDate());
+        movie.setDuration(dto.getDuration());
+        movie.setLanguage(dto.getLanguage());
+        return movierepository.save(movie);
     }
 }

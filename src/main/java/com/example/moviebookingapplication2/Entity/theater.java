@@ -1,8 +1,10 @@
 package com.example.moviebookingapplication2.Entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import jakarta.persistence.criteria.Fetch;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 
 import java.util.List;
 
@@ -17,7 +19,9 @@ public class theater {
     private Integer theaterCapacity;
     private String theaterScreenType;
 
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     @OneToMany(mappedBy = "theater", fetch = FetchType.LAZY)
     private List<show> shows;
 }
-

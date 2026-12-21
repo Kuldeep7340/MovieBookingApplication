@@ -1,7 +1,10 @@
 package com.example.moviebookingapplication2.Entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -19,8 +22,9 @@ public class movie {
     private LocalDate releaseDate;
     private String language;
 
-    @OneToMany(mappedBy = "movie", fetch= FetchType.LAZY)
-    private List <show> show;
-
-
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "movie", fetch = FetchType.LAZY)
+    private List<show> show;
 }
