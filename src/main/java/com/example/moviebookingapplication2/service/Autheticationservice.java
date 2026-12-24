@@ -4,6 +4,7 @@ import com.example.moviebookingapplication2.Entity.user;
 import com.example.moviebookingapplication2.dto.Loginrequestdto;
 import com.example.moviebookingapplication2.dto.Loginresponsedto;
 import com.example.moviebookingapplication2.dto.registerrequestdto;
+import com.example.moviebookingapplication2.jwt.JwtService;
 import com.example.moviebookingapplication2.repository.userrepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -27,7 +28,7 @@ public class Autheticationservice {
     private AuthenticationManager authenticationManager;
 
     @Autowired
-    private jwtservice jwtservice;
+    private JwtService jwtService;
 
     public user registernormaluser(registerrequestdto dto) {
         Set<String> roles = new HashSet<>();
@@ -61,7 +62,7 @@ public class Autheticationservice {
         user user = userrepository.findByUsername(dto.getUsername())
                 .orElseThrow(() -> new RuntimeException("user not found"));
 
-        String token = jwtservice.generateToken(user);
+        String token = jwtService.generateToken(user);
         return Loginresponsedto.builder()
                 .jwtTokens(token)
                 .username(user.getUsername())

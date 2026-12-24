@@ -1,0 +1,15 @@
+
+spring:
+  datasource:
+    url: JDBC:mysql://localhost:3306/MOVIEBOOKINGAPP
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: ${JWT_EXPIRATION:3000000}

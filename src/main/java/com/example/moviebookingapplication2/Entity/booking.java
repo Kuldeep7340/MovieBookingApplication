@@ -9,10 +9,12 @@ import java.util.List;
 @Entity
 @Data
 public class booking {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private Integer NumberOfSeats;
+
+    private Integer numberOfSeats;
     private LocalDateTime bookingTime;
     private Double price;
 
