@@ -1,7 +1,7 @@
 
 spring:
   datasource:
-    url: JDBC:mysql://localhost:3306/MOVIEBOOKINGAPP
+    url: jdbc:mysql://localhost:3306/MOVIEBOOKINGAPP
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 

@@ -5,15 +5,15 @@ import com.example.moviebookingapplication2.dto.bookingdto;
 import com.example.moviebookingapplication2.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -22,29 +22,30 @@ public class bookingservice {
     @Autowired private bookingrepository bookingrepository;
     @Autowired private showrepository showrepository;
     @Autowired private userrepository userrepository;
+    @Autowired private showseatrepository showseatrepository;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public booking createbooking(bookingdto dto, String username) {
-        show show = showrepository.findByIdForUpdate(dto.getShowId())
+        show show = showrepository.findById(dto.getShowId())
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "show not found"));
         if (show.getShowTime().isBefore(LocalDateTime.now())) {
             throw error(HttpStatus.BAD_REQUEST, "show already started");
         }
 
-        List<String> seats = dto.getSeatNumbers();
+        List<String> seatNumbers = dto.getSeatNumbers().stream()
+                .map(s -> s.trim().toUpperCase())
+                .toList();
         int count = dto.getNumberOfSeats();
-        if (seats.size() != count || new HashSet<>(seats).size() != count) {
+        if (seatNumbers.size() != count || seatNumbers.stream().distinct().count() != count) {
             throw error(HttpStatus.BAD_REQUEST, "seat numbers must be unique and match numberOfSeats");
         }
 
-        List<booking> active = bookingrepository.findByShowId(show.getId()).stream()
-                .filter(b -> b.getBookingStatus() != bookingstatus.CANCELLED)
-                .toList();
-        int booked = active.stream().mapToInt(booking::getNumberOfSeats).sum();
-        if (show.getTheater().getTheaterCapacity() - booked < count) {
-            throw error(HttpStatus.CONFLICT, "not enough seats available");
+        // selected seat rows lock: dusri request yahan wait karegi
+        List<showseat> seats = showseatrepository.lockSeats(show.getId(), seatNumbers);
+        if (seats.size() != count) {
+            throw error(HttpStatus.BAD_REQUEST, "invalid seat number");
         }
-        if (active.stream().anyMatch(b -> b.getSeatNumbers().stream().anyMatch(seats::contains))) {
+        if (seats.stream().anyMatch(s -> s.getBooking() != null)) {
             throw error(HttpStatus.CONFLICT, "seats are already booked");
         }
 
@@ -53,11 +54,14 @@ public class bookingservice {
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "user not found")));
         booking.setShow(show);
         booking.setNumberOfSeats(count);
-        booking.setSeatNumbers(seats);
+        booking.setSeatNumbers(new ArrayList<>(seatNumbers));
         booking.setPrice(show.getPrice() * count);
         booking.setBookingTime(LocalDateTime.now());
         booking.setBookingStatus(bookingstatus.PENDING);
-        return bookingrepository.save(booking);
+
+        booking saved = bookingrepository.save(booking);
+        seats.forEach(s -> s.setBooking(saved));
+        return saved;
     }
 
     public List<booking> getuserBookings(Long userId, Authentication auth) {
@@ -77,18 +81,18 @@ public class bookingservice {
 
     @Transactional
     public booking confirmbooking(Long id, Authentication auth) {
-        booking booking = findBooking(id);
+        booking booking = lockBooking(id);
         checkAccess(booking.getUser().getUsername(), auth);
         if (booking.getBookingStatus() != bookingstatus.PENDING) {
             throw error(HttpStatus.CONFLICT, "booking is not pending");
         }
         booking.setBookingStatus(bookingstatus.CONFIRMED); // TODO: payment verification
-        return bookingrepository.save(booking);
+        return booking;
     }
 
     @Transactional
     public booking cancelbooking(Long id, Authentication auth) {
-        booking booking = findBooking(id);
+        booking booking = lockBooking(id);
         checkAccess(booking.getUser().getUsername(), auth);
         if (booking.getBookingStatus() == bookingstatus.CANCELLED) {
             throw error(HttpStatus.CONFLICT, "booking already cancelled");
@@ -97,7 +101,8 @@ public class bookingservice {
             throw error(HttpStatus.CONFLICT, "cancellation window closed");
         }
         booking.setBookingStatus(bookingstatus.CANCELLED);
-        return bookingrepository.save(booking);
+        showseatrepository.findByBookingId(id).forEach(s -> s.setBooking(null));
+        return booking;
     }
 
     private void checkAccess(String owner, Authentication auth) {
@@ -108,8 +113,8 @@ public class bookingservice {
         }
     }
 
-    private booking findBooking(Long id) {
-        return bookingrepository.findById(id)
+    private booking lockBooking(Long id) {
+        return bookingrepository.findByIdForUpdate(id)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "booking not found"));
     }
 
