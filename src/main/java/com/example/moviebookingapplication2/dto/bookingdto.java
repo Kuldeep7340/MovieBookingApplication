@@ -1,12 +1,12 @@
 package com.example.moviebookingapplication2.dto;
 
-import lombok.Data;
-
+import jakarta.validation.constraints.*;
+import lombok.*;
 import java.util.List;
 
 @Data
 public class bookingdto {
-    private Integer numberOfSeats;
-    private List<String> seatNumbers;
-    private Long showId;
+    @NotNull @Min(1) @Max(10) private Integer numberOfSeats;
+    @NotEmpty private List<@NotBlank String> seatNumbers;
+    @NotNull @Positive private Long showId;
 }

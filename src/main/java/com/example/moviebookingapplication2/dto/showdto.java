@@ -1,13 +1,13 @@
 package com.example.moviebookingapplication2.dto;
 
-import lombok.Data;
-
+import jakarta.validation.constraints.*;
+import lombok.*;
 import java.time.LocalDateTime;
 
 @Data
 public class showdto {
-    private LocalDateTime showTime;
-    private Double price;
-    private Long movieId;
-    private Long theaterId;
+    @NotNull @Future private LocalDateTime showTime;
+    @NotNull @Positive private Double price;
+    @NotNull @Positive private Long movieId;
+    @NotNull @Positive private Long theaterId;
 }

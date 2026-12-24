@@ -4,15 +4,16 @@ import com.example.moviebookingapplication2.Entity.theater;
 import com.example.moviebookingapplication2.dto.Theaterdto;
 import com.example.moviebookingapplication2.repository.theaterrepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 @Service
 public class TheaterService {
 
-    @Autowired
-    private theaterrepository theaterrepository;
+    @Autowired private theaterrepository theaterrepository;
 
     public theater addTheater(Theaterdto dto) {
         return save(new theater(), dto);
@@ -20,20 +21,20 @@ public class TheaterService {
 
     public List<theater> getTheaterByLocation(String location) {
         List<theater> theaters = theaterrepository.findByTheaterLocation(location);
-        if (theaters.isEmpty()) {
-            throw new RuntimeException("no theater found for the location " + location);
-        }
+        if (theaters.isEmpty()) throw notFound();
         return theaters;
     }
 
     public theater updateTheater(Long id, Theaterdto dto) {
-        theater theater = theaterrepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Theater not found with id " + id));
-        return save(theater, dto);
+        return save(theaterrepository.findById(id).orElseThrow(this::notFound), dto);
     }
 
     public void deleteTheater(Long id) {
-        theaterrepository.deleteById(id);
+        theaterrepository.delete(theaterrepository.findById(id).orElseThrow(this::notFound));
+    }
+
+    private ResponseStatusException notFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "theater not found");
     }
 
     private theater save(theater theater, Theaterdto dto) {

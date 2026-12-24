@@ -1,14 +1,12 @@
 package com.example.moviebookingapplication2.service;
 
-import com.example.moviebookingapplication2.Entity.movie;
 import com.example.moviebookingapplication2.Entity.show;
-import com.example.moviebookingapplication2.Entity.theater;
 import com.example.moviebookingapplication2.dto.showdto;
-import com.example.moviebookingapplication2.repository.movierepository;
-import com.example.moviebookingapplication2.repository.showrepository;
-import com.example.moviebookingapplication2.repository.theaterrepository;
+import com.example.moviebookingapplication2.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -16,14 +14,10 @@ import java.util.List;
 @Service
 public class showservice {
 
-    @Autowired
-    private showrepository showrepository;
-
-    @Autowired
-    private movierepository movierepository;
-
-    @Autowired
-    private theaterrepository theaterrepository;
+    @Autowired private showrepository showrepository;
+    @Autowired private movierepository movierepository;
+    @Autowired private theaterrepository theaterrepository;
+    @Autowired private bookingrepository bookingrepository;
 
     public show createshow(showdto dto) {
         return save(new show(), dto);
@@ -34,46 +28,40 @@ public class showservice {
     }
 
     public List<show> getshowsBymovie(Long movieId) {
-        List<show> shows = showrepository.findByMovieId(movieId);
-        if (shows.isEmpty()) {
-            throw new RuntimeException("no show available for the movie");
-        }
-        return shows;
+        return notEmpty(showrepository.findByMovieId(movieId));
     }
 
     public List<show> getshowsBytheater(Long theaterId) {
-        List<show> shows = showrepository.findByTheaterId(theaterId);
-        if (shows.isEmpty()) {
-            throw new RuntimeException("no show available for the theater");
-        }
-        return shows;
+        return notEmpty(showrepository.findByTheaterId(theaterId));
     }
 
     public show updateshow(Long id, showdto dto) {
-        show show = showrepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("no show available for id " + id));
-        return save(show, dto);
+        return save(showrepository.findById(id).orElseThrow(() -> notFound("show")), dto);
     }
 
     @Transactional
     public void deleteshow(Long id) {
-        show show = showrepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("no show available for the id " + id));
-        if (!show.getBookings().isEmpty()) {
-            throw new RuntimeException("can't delete show with existing bookings " + id);
+        show show = showrepository.findById(id).orElseThrow(() -> notFound("show"));
+        if (!bookingrepository.findByShowId(id).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "show has bookings");
         }
         showrepository.delete(show);
     }
 
+    private List<show> notEmpty(List<show> shows) {
+        if (shows.isEmpty()) throw notFound("show");
+        return shows;
+    }
+
+    private ResponseStatusException notFound(String what) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, what + " not found");
+    }
+
     private show save(show show, showdto dto) {
-        movie movie = movierepository.findById(dto.getMovieId())
-                .orElseThrow(() -> new RuntimeException("no movie found for id " + dto.getMovieId()));
-        theater theater = theaterrepository.findById(dto.getTheaterId())
-                .orElseThrow(() -> new RuntimeException("no theater found for id " + dto.getTheaterId()));
+        show.setMovie(movierepository.findById(dto.getMovieId()).orElseThrow(() -> notFound("movie")));
+        show.setTheater(theaterrepository.findById(dto.getTheaterId()).orElseThrow(() -> notFound("theater")));
         show.setShowTime(dto.getShowTime());
         show.setPrice(dto.getPrice());
-        show.setMovie(movie);
-        show.setTheater(theater);
         return showrepository.save(show);
     }
 }

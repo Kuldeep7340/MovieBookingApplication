@@ -1,15 +1,15 @@
 package com.example.moviebookingapplication2.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import jakarta.validation.constraints.*;
+import lombok.*;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class Loginrequestdto {
+    @NotBlank
     private String username;
+    @NotBlank
     private String password;
 }

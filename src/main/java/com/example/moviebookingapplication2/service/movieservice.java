@@ -4,15 +4,16 @@ import com.example.moviebookingapplication2.Entity.movie;
 import com.example.moviebookingapplication2.dto.moviedto;
 import com.example.moviebookingapplication2.repository.movierepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 @Service
 public class movieservice {
 
-    @Autowired
-    private movierepository movierepository;
+    @Autowired private movierepository movierepository;
 
     public movie addMovie(moviedto dto) {
         return save(new movie(), dto);
@@ -23,34 +24,32 @@ public class movieservice {
     }
 
     public List<movie> getMoviesByGenre(String genre) {
-        List<movie> movies = movierepository.findByGenre(genre);
-        if (movies.isEmpty()) {
-            throw new RuntimeException("No movies found for genre " + genre);
-        }
-        return movies;
+        return notEmpty(movierepository.findByGenre(genre));
     }
 
     public List<movie> getMoviesByLanguage(String language) {
-        List<movie> movies = movierepository.findByLanguage(language);
-        if (movies.isEmpty()) {
-            throw new RuntimeException("No movies found for language " + language);
-        }
-        return movies;
+        return notEmpty(movierepository.findByLanguage(language));
     }
 
     public movie getMovieByTitle(String title) {
-        return movierepository.findByName(title)
-                .orElseThrow(() -> new RuntimeException("No movie found for title " + title));
+        return movierepository.findByName(title).orElseThrow(this::notFound);
     }
 
     public movie updateMovie(Long id, moviedto dto) {
-        movie movie = movierepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("No movie found for id " + id));
-        return save(movie, dto);
+        return save(movierepository.findById(id).orElseThrow(this::notFound), dto);
     }
 
     public void deleteMovie(Long id) {
-        movierepository.deleteById(id);
+        movierepository.delete(movierepository.findById(id).orElseThrow(this::notFound));
+    }
+
+    private List<movie> notEmpty(List<movie> movies) {
+        if (movies.isEmpty()) throw notFound();
+        return movies;
+    }
+
+    private ResponseStatusException notFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "movie not found");
     }
 
     private movie save(movie movie, moviedto dto) {
