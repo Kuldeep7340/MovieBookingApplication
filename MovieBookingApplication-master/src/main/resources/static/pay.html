@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Test payment</title>
+<h3>Razorpay test payment</h3>
+<p><input id="token" placeholder="JWT token" size="60"></p>
+<p><input id="booking" placeholder="Booking ID"></p>
+<button id="pay">Pay</button>
+<pre id="out"></pre>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+const keys = {};
+const $ = id => document.getElementById(id);
+const show = x => $("out").textContent = JSON.stringify(x, null, 2);
+async function post(url, body, extra) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {Authorization: "Bearer " + $("token").value.trim(),
+              "Content-Type": "application/json", ...extra},
+    body: body && JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({status: res.status}));
+  if (!res.ok) { show(data); throw new Error(res.status); }
+  return data;
+}
+$("pay").onclick = async () => {
+  const id = $("booking").value.trim();
+  keys[id] = keys[id] || crypto.randomUUID();
+  const order = await post("/api/payment/order/" + id, null, {"Idempotency-Key": keys[id]});
+  new Razorpay({
+    key: order.keyId,
+    order_id: order.razorpayOrderId,
+    amount: order.amount,
+    currency: order.currency,
+    name: "CineBook (test)",
+    handler: async r => show(await post("/api/payment/verify", {
+      razorpayOrderId: r.razorpay_order_id,
+      razorpayPaymentId: r.razorpay_payment_id,
+      razorpaySignature: r.razorpay_signature
+    }))
+  }).open();
+};
+</script>
