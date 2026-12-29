@@ -35,11 +35,6 @@ public class bookingcontroller {
         return service.getshowbookings(id).stream().map(bookingresponse::from).toList();
     }
 
-    @PutMapping("/{id}/confirm")
-    public bookingresponse ConfirmBooking(@PathVariable("id") Long id, Authentication auth) {
-        return bookingresponse.from(service.confirmbooking(id, auth));
-    }
-
     @PutMapping("/{id}/cancel")
     public bookingresponse CancelBooking(@PathVariable("id") Long id, Authentication auth) {
         return bookingresponse.from(service.cancelbooking(id, auth));

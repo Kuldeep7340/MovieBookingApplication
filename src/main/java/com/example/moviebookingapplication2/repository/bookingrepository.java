@@ -16,6 +16,8 @@ public interface bookingrepository extends JpaRepository<booking, Long> {
 
     List<booking> findByBookingStatus(bookingstatus bookingStatus);
 
+    List<booking> findByBookingStatusAndBookingTimeBefore(bookingstatus status, java.time.LocalDateTime time);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from booking b where b.id = :id")
     Optional<booking> findByIdForUpdate(@Param("id") Long id);

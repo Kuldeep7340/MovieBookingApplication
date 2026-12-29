@@ -23,6 +23,7 @@ public class bookingservice {
     @Autowired private showrepository showrepository;
     @Autowired private userrepository userrepository;
     @Autowired private showseatrepository showseatrepository;
+    @Autowired private paymentrepository paymentrepository;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public booking createbooking(bookingdto dto, String username) {
@@ -80,17 +81,6 @@ public class bookingservice {
     }
 
     @Transactional
-    public booking confirmbooking(Long id, Authentication auth) {
-        booking booking = lockBooking(id);
-        checkAccess(booking.getUser().getUsername(), auth);
-        if (booking.getBookingStatus() != bookingstatus.PENDING) {
-            throw error(HttpStatus.CONFLICT, "booking is not pending");
-        }
-        booking.setBookingStatus(bookingstatus.CONFIRMED); // TODO: payment verification
-        return booking;
-    }
-
-    @Transactional
     public booking cancelbooking(Long id, Authentication auth) {
         booking booking = lockBooking(id);
         checkAccess(booking.getUser().getUsername(), auth);
@@ -102,7 +92,20 @@ public class bookingservice {
         }
         booking.setBookingStatus(bookingstatus.CANCELLED);
         showseatrepository.findByBookingId(id).forEach(s -> s.setBooking(null));
+        paymentrepository.findByBookingId(id).stream()
+                .filter(p -> p.getStatus() == paymentstatus.SUCCESS)
+                .forEach(p -> p.setStatus(paymentstatus.REFUND_REQUIRED));
         return booking;
+    }
+
+    @Transactional
+    public void expirebooking(Long id) {
+        booking booking = lockBooking(id);
+        if (booking.getBookingStatus() != bookingstatus.PENDING) {
+            return;
+        }
+        booking.setBookingStatus(bookingstatus.CANCELLED);
+        showseatrepository.findByBookingId(id).forEach(s -> s.setBooking(null));
     }
 
     private void checkAccess(String owner, Authentication auth) {
